@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Campus Resource Hub{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-lg-10 offset-lg-1">
+            <!-- Hero Section -->
+            <div class="jumbotron bg-light p-5 rounded-lg">
+                <h1 class="display-4 fw-bold">Welcome to Campus Resource Hub</h1>
+                <p class="lead">Manage and discover campus resources efficiently</p>
+                
+                {% if current_user.is_authenticated %}
+                <hr class="my-4">
+                <p>Welcome back, <strong>{{ current_user.name }}</strong>!</p>
+                <div>
+                    <a class="btn btn-primary btn-lg me-2" href="/resources" role="button">
+                        <i class="fas fa-book"></i> Browse Resources
+                    </a>
+                    <a class="btn btn-success btn-lg me-2" href="/bookings" role="button">
+                        <i class="fas fa-calendar"></i> My Bookings
+                    </a>
+                    <a class="btn btn-info btn-lg" href="/auth/profile" role="button">
+                        <i class="fas fa-user"></i> My Profile
+                    </a>
+                </div>
+                {% else %}
+                <hr class="my-4">
+                <p>Join our community to access campus resources and collaborate with others.</p>
+                <div>
+                    <a class="btn btn-primary btn-lg me-2" href="/auth/register" role="button">
+                        <i class="fas fa-user-plus"></i> Get Started
+                    </a>
+                    <a class="btn btn-secondary btn-lg" href="/auth/login" role="button">
+                        <i class="fas fa-sign-in-alt"></i> Sign In
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+            
+            <!-- Features Section -->
+            <div class="row mt-5 mb-5">
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-search text-primary" style="font-size: 3rem;"></i>
+                            <h5 class="card-title mt-3">Discover Resources</h5>
+                            <p class="card-text">Find and explore available campus resources tailored to your needs.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-calendar-alt text-success" style="font-size: 3rem;"></i>
+                            <h5 class="card-title mt-3">Easy Booking</h5>
+                            <p class="card-text">Reserve resources quickly and manage your bookings from one place.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <i class="fas fa-star text-warning" style="font-size: 3rem;"></i>
+                            <h5 class="card-title mt-3">Community Reviews</h5>
+                            <p class="card-text">Share your experience and help others find the best resources.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

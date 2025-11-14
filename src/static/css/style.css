@@ -1,0 +1,157 @@
+/* Campus Resource Hub - Custom Styles */
+
+/* Notification Banner Styles */
+#message-notification-banner {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+#message-notification-banner .btn-light {
+    border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+#message-notification-banner .btn-light:hover {
+    background-color: rgba(255, 255, 255, 0.9);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+#message-notification-banner .btn-outline-light:hover {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Notification Badge in Navbar */
+.navbar .badge {
+    font-size: 0.75rem;
+    min-width: 18px;
+    height: 18px;
+    line-height: 16px;
+    border-radius: 9px;
+}
+
+/* Smooth transitions for notification banner */
+#message-notification-banner {
+    transition: all 0.3s ease-in-out;
+}
+
+/* Alert improvements */
+.alert {
+    border-left: 4px solid;
+    border-radius: 0.375rem;
+}
+
+.alert-info {
+    border-left-color: #0dcaf0;
+}
+
+.alert-success {
+    border-left-color: #198754;
+}
+
+.alert-warning {
+    border-left-color: #ffc107;
+}
+
+.alert-danger {
+    border-left-color: #dc3545;
+}
+
+/* Card hover effects */
+.card {
+    transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+/* Button improvements */
+.btn {
+    border-radius: 0.375rem;
+    font-weight: 500;
+    transition: all 0.15s ease-in-out;
+}
+
+/* Notification banner responsive design */
+@media (max-width: 768px) {
+    #message-notification-banner .col-md-10,
+    #message-notification-banner .col-md-2 {
+        text-align: center;
+        margin-bottom: 0.5rem;
+    }
+    
+    #message-notification-banner .col-md-2 {
+        margin-bottom: 0;
+    }
+    
+    #message-notification-banner .btn-sm {
+        margin: 0.25rem;
+    }
+}
+
+/* Animation for new notifications */
+@keyframes notificationPulse {
+    0% { 
+        background-color: #0dcaf0; 
+    }
+    50% { 
+        background-color: #31d2f2; 
+    }
+    100% { 
+        background-color: #0dcaf0; 
+    }
+}
+
+#message-notification-banner.new-notification {
+    animation: notificationPulse 2s ease-in-out;
+}
+
+/* Loading state for notification banner */
+#message-notification-banner.loading {
+    opacity: 0.7;
+}
+
+/* Accessibility improvements */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Focus indicators */
+.btn:focus,
+button:focus {
+    outline: 2px solid #0d6efd;
+    outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    #message-notification-banner {
+        border: 2px solid white;
+    }
+    
+    .badge {
+        border: 1px solid white;
+    }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    
+    .card:hover {
+        transform: none;
+    }
+}

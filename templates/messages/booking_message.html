@@ -1,0 +1,324 @@
+{% extends "base.html" %}
+
+{% block title %}Message about Booking - Campus Resource Hub{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h2>
+                        <i class="fas fa-comments"></i> 
+                        Message about Booking
+                    </h2>
+                    <p class="text-muted mb-0">Communicate with {{ other_user.name }} about this booking</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('bookings.list_bookings') }}" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Bookings
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking Details Card -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-calendar-check"></i> Booking Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Resource:</strong> {{ resource.title }}</p>
+                            <p><strong>Location:</strong> {{ resource.location }}</p>
+                            <p><strong>Status:</strong> 
+                                <span class="badge bg-{{ 'success' if booking.status == 'approved' else 'warning' if booking.status == 'pending' else 'danger' }}">
+                                    {{ booking.status|title }}
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Start:</strong> {{ booking.start_datetime.strftime('%B %d, %Y at %H:%M') }}</p>
+                            <p><strong>End:</strong> {{ booking.end_datetime.strftime('%B %d, %Y at %H:%M') }}</p>
+                            <p><strong>Booking ID:</strong> #{{ booking.booking_id }}</p>
+                        </div>
+                    </div>
+                    {% if booking.requester_notes %}
+                        <div class="mt-3">
+                            <strong>Requester Notes:</strong>
+                            <p class="text-muted">{{ booking.requester_notes }}</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages Section -->
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-envelope"></i> 
+                        Conversation with {{ other_user.name }}
+                    </h5>
+                </div>
+                <div class="card-body" id="messagesContainer" style="max-height: 400px; overflow-y: auto;">
+                    {% if thread_id %}
+                        <div class="text-center p-3">
+                            <div class="spinner-border spinner-border-sm" role="status">
+                                <span class="visually-hidden">Loading messages...</span>
+                            </div>
+                            <p class="mt-2 mb-0">Loading conversation...</p>
+                        </div>
+                    {% else %}
+                        <div class="text-center text-muted p-4">
+                            <i class="fas fa-comment-dots fa-2x mb-3"></i>
+                            <p>No messages yet. Send the first message to start the conversation.</p>
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer">
+                    <form id="messageForm" onsubmit="sendMessage(event)">
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="messageContent" class="form-label">Your Message</label>
+                                <textarea 
+                                    class="form-control" 
+                                    id="messageContent" 
+                                    name="content"
+                                    placeholder="Type your message about this booking..."
+                                    rows="3"
+                                    required
+                                    maxlength="5000"
+                                ></textarea>
+                                <div class="form-text">Maximum 5000 characters</div>
+                            </div>
+                            <div class="col-md-12">
+                                <button type="submit" class="btn btn-primary" id="sendBtn">
+                                    <i class="fas fa-paper-plane"></i> Send Message
+                                </button>
+                                <button type="button" class="btn btn-success ms-2" onclick="refreshMessages()">
+                                    <i class="fas fa-refresh"></i> Refresh
+                                </button>
+                            </div>
+                        </div>
+                        <input type="hidden" id="bookingId" value="{{ booking.booking_id }}">
+                        <input type="hidden" id="receiverId" value="{{ other_user.user_id }}">
+                        <input type="hidden" id="resourceId" value="{{ resource.resource_id }}">
+                        {% if thread_id %}
+                            <input type="hidden" id="threadId" value="{{ thread_id }}">
+                        {% endif %}
+                        {{ csrf_token() }}
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentThreadId = {% if thread_id %}{{ thread_id|tojson }}{% else %}null{% endif %};
+const bookingId = {{ booking.booking_id|tojson }};
+const receiverId = {{ other_user.user_id|tojson }};
+const resourceId = {{ resource.resource_id|tojson }};
+
+// Load existing messages if thread exists
+document.addEventListener('DOMContentLoaded', function() {
+    if (currentThreadId) {
+        loadMessages();
+    }
+});
+
+async function loadMessages() {
+    if (!currentThreadId) return;
+    
+    try {
+        const response = await fetch(`/messages/${currentThreadId}`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            displayMessages(data.messages);
+        } else {
+            showError('Failed to load messages: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error loading messages:', error);
+        showError('Failed to load messages. Please try again.');
+    }
+}
+
+function displayMessages(messages) {
+    const container = document.getElementById('messagesContainer');
+    
+    if (messages.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-muted p-4">
+                <i class="fas fa-comment-dots fa-2x mb-3"></i>
+                <p>No messages yet. Send the first message to start the conversation.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    const currentUserId = {{ current_user.user_id|tojson }};
+    
+    container.innerHTML = messages.map(msg => {
+        const isOwnMessage = msg.sender_id == currentUserId;
+        return `
+        <div class="mb-3 ${isOwnMessage ? 'text-end' : ''}">
+            <div class="d-inline-block p-3 rounded ${isOwnMessage ? 'bg-primary text-white' : 'bg-light'}" 
+                 style="max-width: 75%;">
+                <div class="fw-bold small mb-1">${escapeHtml(msg.sender_name)}</div>
+                <div>${escapeHtml(msg.content).replace(/\n/g, '<br>')}</div>
+                <div class="small mt-1 ${isOwnMessage ? 'text-white-50' : 'text-muted'}">
+                    ${formatDate(msg.timestamp)}
+                </div>
+            </div>
+        </div>
+        `;
+    }).join('');
+    
+    // Scroll to bottom
+    container.scrollTop = container.scrollHeight;
+}
+
+async function sendMessage(event) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const formData = new FormData(form);
+    const content = formData.get('content').trim();
+    
+    if (!content) {
+        showError('Please enter a message');
+        return;
+    }
+    
+    // Disable send button
+    const sendBtn = document.getElementById('sendBtn');
+    const originalText = sendBtn.innerHTML;
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+    
+    try {
+        const messageData = {
+            receiver_id: receiverId,
+            content: content,
+            related_booking_id: bookingId,
+            related_resource_id: resourceId
+        };
+        
+        if (currentThreadId) {
+            messageData.thread_id = currentThreadId;
+        }
+        
+        const response = await fetch('/messages/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify(messageData)
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Clear form
+            document.getElementById('messageContent').value = '';
+            
+            // Update thread ID if this was first message
+            if (!currentThreadId) {
+                currentThreadId = data.thread_id;
+                document.getElementById('threadId').value = currentThreadId;
+            }
+            
+            // Reload messages
+            await loadMessages();
+            
+            showSuccess('Message sent successfully!');
+        } else {
+            showError('Failed to send message: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error sending message:', error);
+        showError('Failed to send message. Please try again.');
+    } finally {
+        // Re-enable send button
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = originalText;
+    }
+}
+
+async function refreshMessages() {
+    if (currentThreadId) {
+        await loadMessages();
+        showSuccess('Messages refreshed');
+    }
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function showError(message) {
+    // Create toast or alert - simple alert for now
+    alert('Error: ' + message);
+}
+
+function showSuccess(message) {
+    // Create toast or alert - simple alert for now
+    alert(message);
+}
+</script>
+
+<style>
+/* Make the message content area scrollable */
+#messagesContainer {
+    max-height: 400px;
+    overflow-y: auto;
+    min-height: 200px;
+}
+
+/* Style the scrollbar for webkit browsers */
+#messagesContainer::-webkit-scrollbar {
+    width: 8px;
+}
+
+#messagesContainer::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+#messagesContainer::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+#messagesContainer::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+</style>
+{% endblock %}

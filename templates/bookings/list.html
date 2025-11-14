@@ -1,0 +1,376 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings - Campus Resource Hub{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Page Header -->
+    <div class="row mb-5">
+        <div class="col-md-8">
+            <h1 class="mb-1">
+                <i class="fas fa-calendar-alt"></i> My Bookings
+            </h1>
+            <p class="text-muted">View and manage your resource bookings</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="dropdown">
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" id="exportDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fas fa-download"></i> Export Calendar
+                </button>
+                <ul class="dropdown-menu" aria-labelledby="exportDropdown">
+                    <li>
+                        <a class="dropdown-item" href="{{ url_for('bookings.export_ical') }}">
+                            <i class="fas fa-calendar"></i> All My Bookings
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="{{ url_for('bookings.export_ical', status='approved') }}">
+                            <i class="fas fa-check-circle"></i> Approved Only
+                        </a>
+                    </li>
+                    <li>
+                        <a class="dropdown-item" href="{{ url_for('bookings.export_ical', status='pending') }}">
+                            <i class="fas fa-hourglass-half"></i> Pending Only
+                        </a>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li>
+                        <h6 class="dropdown-header">Filter by Date Range</h6>
+                    </li>
+                    <li>
+                        <form class="dropdown-item-text" action="{{ url_for('bookings.export_ical') }}" method="GET" id="dateFilterForm">
+                            <div class="row g-2 mb-2">
+                                <div class="col">
+                                    <input type="date" class="form-control form-control-sm" name="start_date" placeholder="From">
+                                </div>
+                                <div class="col">
+                                    <input type="date" class="form-control form-control-sm" name="end_date" placeholder="To">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-primary w-100">
+                                <i class="fas fa-download"></i> Export Range
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabs for different booking statuses -->
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <ul class="nav nav-tabs" role="tablist">
+                <li class="nav-item">
+                    <a class="nav-link active" id="my-bookings-tab" data-bs-toggle="tab" href="#my-bookings" role="tab">
+                        <i class="fas fa-bookmark"></i> My Bookings ({{ my_bookings|length }})
+                    </a>
+                </li>
+                {% if pending_approvals %}
+                <li class="nav-item">
+                    <a class="nav-link" id="pending-tab" data-bs-toggle="tab" href="#pending" role="tab">
+                        <i class="fas fa-hourglass-half"></i> Pending Approvals ({{ pending_approvals|length }})
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="tab-content">
+        <!-- My Bookings Tab -->
+        <div id="my-bookings" class="tab-pane fade show active" role="tabpanel">
+            {% if my_bookings %}
+                <div class="row g-4">
+                    {% for booking in my_bookings %}
+                        <div class="col-md-6">
+                            <div class="card h-100 shadow-sm">
+                                <!-- Card Header -->
+                                <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <h5 class="mb-0">{{ booking.resource.title }}</h5>
+                                        <small class="text-muted">Booking #{{ booking.booking_id }}</small>
+                                    </div>
+                                    <span class="badge bg-{{ 'success' if booking.status == 'approved' else 'warning' if booking.status == 'pending' else 'danger' if booking.status == 'rejected' else 'secondary' }}">
+                                        {{ booking.status|title }}
+                                    </span>
+                                </div>
+
+                                <!-- Card Body -->
+                                <div class="card-body">
+                                    <!-- Resource Details -->
+                                    <div class="mb-3">
+                                        <strong>Resource:</strong>
+                                        <p>
+                                            <a href="{{ url_for('resources.get_resource', resource_id=booking.resource_id) }}">
+                                                {{ booking.resource.title }}
+                                            </a>
+                                            <br>
+                                            <small class="text-muted">
+                                                <i class="fas fa-map-marker-alt"></i> {{ booking.resource.location }}
+                                            </small>
+                                        </p>
+                                    </div>
+
+                                    <!-- Booking Dates -->
+                                    <div class="mb-3">
+                                        <strong>Booking Period:</strong>
+                                        <p class="mb-1">
+                                            <i class="fas fa-calendar-check"></i>
+                                            {{ booking.start_datetime.strftime('%b %d, %Y at %H:%M') }}
+                                        </p>
+                                        <p class="mb-0">
+                                            <i class="fas fa-calendar-times"></i>
+                                            {{ booking.end_datetime.strftime('%b %d, %Y at %H:%M') }}
+                                        </p>
+                                    </div>
+
+                                    <!-- Status Info -->
+                                    {% if booking.status == 'pending' %}
+                                        <div class="alert alert-info mb-3">
+                                            <strong>Pending Approval</strong>
+                                            <p class="mb-0">Waiting for {{ booking.resource.owner.name }} to approve your request.</p>
+                                        </div>
+                                    {% elif booking.status == 'approved' %}
+                                        <div class="alert alert-success mb-3">
+                                            <strong>Approved</strong>
+                                            <p class="mb-0">Your booking has been confirmed.</p>
+                                        </div>
+                                    {% elif booking.status == 'rejected' %}
+                                        <div class="alert alert-danger mb-3">
+                                            <strong>Rejected</strong>
+                                            <p class="mb-0">Your booking request was declined.</p>
+                                        </div>
+                                    {% elif booking.status == 'cancelled' %}
+                                        <div class="alert alert-secondary mb-3">
+                                            <strong>Cancelled</strong>
+                                            <p class="mb-0">This booking has been cancelled.</p>
+                                        </div>
+                                    {% endif %}
+
+                                    <!-- Notes -->
+                                    {% if booking.requester_notes %}
+                                        <div class="mb-3">
+                                            <strong>Your Notes:</strong>
+                                            <p class="text-muted">{{ booking.requester_notes }}</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Card Footer -->
+                                <div class="card-footer bg-white">
+                                    <div class="d-flex gap-2 flex-wrap">
+                                        <a href="{{ url_for('resources.get_resource', resource_id=booking.resource_id) }}" 
+                                           class="btn btn-sm btn-info">
+                                            <i class="fas fa-eye"></i> View Resource
+                                        </a>
+                                        {% if booking.status == 'pending' %}
+                                            <a href="{{ url_for('messages.message_from_booking', booking_id=booking.booking_id) }}" 
+                                               class="btn btn-sm btn-primary">
+                                                <i class="fas fa-comments"></i> Message Owner
+                                            </a>
+                                        {% endif %}
+                                        <a href="{{ url_for('bookings.export_resource_ical', resource_id=booking.resource_id) }}" 
+                                           class="btn btn-sm btn-outline-secondary"
+                                           title="Export all my bookings for this resource">
+                                            <i class="fas fa-calendar-download"></i> Export
+                                        </a>
+                                        {% if booking.status in ['pending', 'approved'] %}
+                                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#cancelModal{{ booking.booking_id }}">
+                                                <i class="fas fa-times"></i> Cancel
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cancel Modal -->
+                            {% if booking.status in ['pending', 'approved'] %}
+                            <div class="modal fade" id="cancelModal{{ booking.booking_id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Cancel Booking</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Are you sure you want to cancel this booking?</p>
+                                            <p class="text-muted">{{ booking.resource.title }} - {{ booking.start_datetime.strftime('%b %d, %Y') }}</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                            <form method="POST" action="/bookings/{{ booking.booking_id }}/cancel" style="display:inline;">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn btn-danger">Cancel Booking</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info text-center py-5">
+                    <h4 class="alert-heading"><i class="fas fa-info-circle"></i> No Bookings Yet</h4>
+                    <p>You haven't made any bookings yet.</p>
+                    <a href="{{ url_for('resources.list_resources') }}" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Browse Resources
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Pending Approvals Tab -->
+        {% if pending_approvals %}
+        <div id="pending" class="tab-pane fade" role="tabpanel">
+            <div class="row g-4">
+                {% for booking in pending_approvals %}
+                    <div class="col-md-6">
+                        <div class="card h-100 shadow-sm border-warning">
+                            <!-- Card Header -->
+                            <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h5 class="mb-0">{{ booking.resource.title }}</h5>
+                                    <small class="text-muted">Request from {{ booking.requester.name }}</small>
+                                </div>
+                                <span class="badge bg-warning text-dark">
+                                    <i class="fas fa-hourglass-half"></i> Pending
+                                </span>
+                            </div>
+
+                            <!-- Card Body -->
+                            <div class="card-body">
+                                <!-- Requester Info -->
+                                <div class="mb-3">
+                                    <strong>Requested by:</strong>
+                                    <p class="mb-0">
+                                        <i class="fas fa-user"></i> {{ booking.requester.name }}
+                                        <br>
+                                        <small class="text-muted">{{ booking.requester.email }}</small>
+                                    </p>
+                                </div>
+
+                                <!-- Booking Period -->
+                                <div class="mb-3">
+                                    <strong>Requested Period:</strong>
+                                    <p class="mb-1">
+                                        <i class="fas fa-calendar-check"></i>
+                                        {{ booking.start_datetime.strftime('%b %d, %Y at %H:%M') }}
+                                    </p>
+                                    <p class="mb-0">
+                                        <i class="fas fa-calendar-times"></i>
+                                        {{ booking.end_datetime.strftime('%b %d, %Y at %H:%M') }}
+                                    </p>
+                                </div>
+
+                                <!-- Requester Notes -->
+                                {% if booking.requester_notes %}
+                                    <div class="mb-3">
+                                        <strong>Notes:</strong>
+                                        <p class="text-muted">{{ booking.requester_notes }}</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Card Footer -->
+                            <div class="card-footer bg-white">
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#approveModal{{ booking.booking_id }}">
+                                        <i class="fas fa-check"></i> Approve
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#rejectModal{{ booking.booking_id }}">
+                                        <i class="fas fa-times"></i> Reject
+                                    </button>
+                                    <a href="{{ url_for('messages.message_from_booking', booking_id=booking.booking_id) }}" 
+                                       class="btn btn-sm btn-primary">
+                                        <i class="fas fa-comments"></i> Message Requester
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Approve Modal -->
+                        <div class="modal fade" id="approveModal{{ booking.booking_id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Approve Booking</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST" action="/bookings/{{ booking.booking_id }}/approve">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="modal-body">
+                                            <p>Approve booking from {{ booking.requester.name }} for {{ booking.resource.title }}?</p>
+                                            <div class="mb-3">
+                                                <label for="adminNotes{{ booking.booking_id }}" class="form-label">Admin Notes (optional)</label>
+                                                <textarea class="form-control" id="adminNotes{{ booking.booking_id }}" name="admin_notes" rows="3"></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                            <button type="submit" class="btn btn-success">Approve</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Reject Modal -->
+                        <div class="modal fade" id="rejectModal{{ booking.booking_id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Reject Booking</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST" action="/bookings/{{ booking.booking_id }}/reject">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="modal-body">
+                                            <p>Reject booking from {{ booking.requester.name }}?</p>
+                                            <div class="mb-3">
+                                                <label for="reason{{ booking.booking_id }}" class="form-label">Reason for Rejection (required)</label>
+                                                <textarea class="form-control" id="reason{{ booking.booking_id }}" name="reason" rows="3" required></textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                            <button type="submit" class="btn btn-danger">Reject</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<style>
+    .card {
+        transition: transform 0.2s, box-shadow 0.2s;
+        border: none;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .15) !important;
+    }
+
+    .nav-tabs .nav-link {
+        color: #495057;
+        border-bottom: 3px solid transparent;
+    }
+
+    .nav-tabs .nav-link.active {
+        color: #007bff;
+        border-bottom: 3px solid #007bff;
+        background-color: transparent;
+    }
+</style>
+{% endblock %}

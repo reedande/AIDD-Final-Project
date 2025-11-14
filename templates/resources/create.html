@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+
+{% block title %}Create Resource - Campus Resource Hub{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="fas fa-plus"></i> Create New Resource</h4>
+                </div>
+                <div class="card-body p-4">
+                    
+                    <!-- Validation Errors -->
+                    {% if errors %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <strong>Please fix the following errors:</strong>
+                        <ul class="mb-0 mt-2">
+                            {% for error in errors %}
+                            <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Info Alert -->
+                    <div class="alert alert-info" role="alert">
+                        <i class="fas fa-info-circle"></i>
+                        Resources are published immediately and will be available for everyone to book.
+                    </div>
+                    
+                    <form method="POST" enctype="multipart/form-data" novalidate>
+                        <!-- CSRF Token -->
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Resource Title *</label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="title"
+                                   name="title"
+                                   value="{{ title or '' }}"
+                                   placeholder="e.g., Study Room A, Microscope Lab, Event Space"
+                                   required
+                                   minlength="3"
+                                   maxlength="200">
+                            <small class="form-text text-muted">3-200 characters. Be descriptive and specific.</small>
+                        </div>
+                        
+                        <!-- Category -->
+                        <div class="mb-3">
+                            <label for="category" class="form-label">Category *</label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">-- Select a category --</option>
+                                <option value="room" {% if category == 'room' %}selected{% endif %}>Study Room</option>
+                                <option value="equipment" {% if category == 'equipment' %}selected{% endif %}>Equipment</option>
+                                <option value="lab" {% if category == 'lab' %}selected{% endif %}>Laboratory</option>
+                                <option value="space" {% if category == 'space' %}selected{% endif %}>Event Space</option>
+                                <option value="tutoring" {% if category == 'tutoring' %}selected{% endif %}>Tutoring</option>
+                                <option value="other" {% if category == 'other' %}selected{% endif %}>Other</option>
+                            </select>
+                            <small class="form-text text-muted">What type of resource is this?</small>
+                        </div>
+                        
+                        <!-- Location -->
+                        <div class="mb-3">
+                            <label for="location" class="form-label">Location *</label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="location"
+                                   name="location"
+                                   value="{{ location or '' }}"
+                                   placeholder="e.g., Building A, Room 201 or Online"
+                                   required
+                                   minlength="2"
+                                   maxlength="200">
+                            <small class="form-text text-muted">Where is this resource located? (2-200 characters)</small>
+                        </div>
+                        
+                        <!-- Image Upload -->
+                        <div class="mb-3">
+                            <label for="image" class="form-label">Resource Image (Optional)</label>
+                            <input type="file"
+                                   class="form-control"
+                                   id="image"
+                                   name="image"
+                                   accept="image/*"
+                                   onchange="previewImage(this)">
+                            <small class="form-text text-muted">Upload a photo of the resource. Supported formats: JPG, PNG, GIF (max 5MB)</small>
+                            
+                            <!-- Image Preview -->
+                            <div id="imagePreview" class="mt-3" style="display: none;">
+                                <img id="previewImg" src="" alt="Image preview" class="img-thumbnail" style="max-width: 200px; max-height: 200px;">
+                                <button type="button" class="btn btn-sm btn-danger ms-2" onclick="removeImage()">
+                                    <i class="fas fa-trash"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Capacity -->
+                        <div class="mb-3">
+                            <label for="capacity" class="form-label">Capacity (Optional)</label>
+                            <input type="number"
+                                   class="form-control"
+                                   id="capacity"
+                                   name="capacity"
+                                   value="{{ capacity or '' }}"
+                                   placeholder="e.g., 20 (people or items)"
+                                   min="1"
+                                   max="10000">
+                            <small class="form-text text-muted">Number of people/items (optional). Leave blank if not applicable.</small>
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description (Optional)</label>
+                            <textarea class="form-control"
+                                      id="description"
+                                      name="description"
+                                      rows="5"
+                                      maxlength="5000"
+                                      placeholder="Provide detailed information about this resource. What can it be used for? Any special features or requirements?">{{ description or '' }}</textarea>
+                            <small class="form-text text-muted">
+                                <span id="charCount">0</span> / 5000 characters
+                            </small>
+                        </div>
+                        
+                        <!-- Requires Approval -->
+                        <div class="mb-3 form-check">
+                            <input type="checkbox"
+                                   class="form-check-input"
+                                   id="requires_approval"
+                                   name="requires_approval"
+                                   {% if requires_approval %}checked{% endif %}>
+                            <label class="form-check-label" for="requires_approval">
+                                Require staff approval for bookings
+                            </label>
+                            <small class="form-text text-muted d-block mt-1">
+                                Check this if bookings should be reviewed and approved before being finalized.
+                            </small>
+                        </div>
+                        
+                        <hr>
+                        
+                        <!-- Submit Buttons -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <button type="submit" class="btn btn-primary w-100 btn-lg">
+                                    <i class="fas fa-save"></i> Create Resource
+                                </button>
+                            </div>
+                            <div class="col-md-6">
+                                <a href="{{ url_for('main.index') }}" class="btn btn-secondary w-100 btn-lg">
+                                    <i class="fas fa-times"></i> Cancel
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <small class="form-text text-muted d-block mt-3 text-center">
+                            Required fields are marked with an asterisk (*)
+                        </small>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Help Section -->
+            <div class="card mt-4">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-question-circle"></i> Resource Creation Tips</h5>
+                </div>
+                <div class="card-body">
+                    <ul>
+                        <li><strong>Title:</strong> Make it clear and specific so students can easily find what they're looking for.</li>
+                        <li><strong>Category:</strong> Select the most appropriate category to help with filtering and search.</li>
+                        <li><strong>Location:</strong> Be specific (building, room number, etc.) or indicate if it's online.</li>
+                        <li><strong>Capacity:</strong> Important for rooms and equipment with limited availability.</li>
+                        <li><strong>Description:</strong> Include details about features, requirements, hours of operation, etc.</li>
+                        <li><strong>Availability:</strong> Resources are published immediately and available for booking by students and staff.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function previewImage(input) {
+    const preview = document.getElementById('imagePreview');
+    const previewImg = document.getElementById('previewImg');
+    
+    if (input.files && input.files[0]) {
+        const file = input.files[0];
+        
+        // Check file size (5MB limit)
+        if (file.size > 5 * 1024 * 1024) {
+            alert('File size must be less than 5MB');
+            input.value = '';
+            preview.style.display = 'none';
+            return;
+        }
+        
+        // Check file type
+        if (!file.type.startsWith('image/')) {
+            alert('Please select a valid image file');
+            input.value = '';
+            preview.style.display = 'none';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            previewImg.src = e.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(file);
+    } else {
+        preview.style.display = 'none';
+    }
+}
+
+function removeImage() {
+    const imageInput = document.getElementById('image');
+    const preview = document.getElementById('imagePreview');
+    
+    imageInput.value = '';
+    preview.style.display = 'none';
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const descriptionInput = document.getElementById('description');
+    const charCount = document.getElementById('charCount');
+    
+    if (descriptionInput && charCount) {
+        // Update character count on input
+        descriptionInput.addEventListener('input', function() {
+            charCount.textContent = this.value.length;
+        });
+        
+        // Initialize character count
+        charCount.textContent = descriptionInput.value.length;
+    }
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}Register - Campus Resource Hub{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow-lg">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">Create Account</h4>
+                </div>
+                <div class="card-body p-4">
+                    
+                    {% if errors %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <strong>Please fix the following errors:</strong>
+                        <ul class="mb-0 mt-2">
+                            {% for error in errors %}
+                            <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+                    
+                    <form method="POST" novalidate>
+                        <!-- CSRF Token (Flask-WTF) -->
+                        {{ csrf_token() }}
+                        
+                        <!-- Full Name -->
+                        <div class="mb-3">
+                            <label for="name" class="form-label">Full Name *</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="name" 
+                                   name="name" 
+                                   value="{{ name or '' }}"
+                                   placeholder="John Doe"
+                                   required
+                                   minlength="2"
+                                   maxlength="120">
+                            <small class="form-text text-muted">Enter your full name (2-120 characters)</small>
+                        </div>
+                        
+                        <!-- Email -->
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email Address *</label>
+                            <input type="email" 
+                                   class="form-control" 
+                                   id="email" 
+                                   name="email" 
+                                   value="{{ email or '' }}"
+                                   placeholder="john@university.edu"
+                                   required>
+                            <small class="form-text text-muted">We'll never share your email</small>
+                        </div>
+                        
+                        <!-- Department (Optional) -->
+                        <div class="mb-3">
+                            <label for="department" class="form-label">Department (Optional)</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="department" 
+                                   name="department" 
+                                   value="{{ department or '' }}"
+                                   placeholder="Computer Science"
+                                   maxlength="120">
+                        </div>
+                        
+                        <!-- Password -->
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Password *</label>
+                            <input type="password" 
+                                   class="form-control" 
+                                   id="password" 
+                                   name="password" 
+                                   placeholder="••••••••"
+                                   required
+                                   minlength="8">
+                            <small class="form-text text-muted">
+                                Must be 8+ characters with uppercase, lowercase, and a number
+                            </small>
+                            <!-- Password strength indicator -->
+                            <div class="mt-2" id="passwordStrength"></div>
+                        </div>
+                        
+                        <!-- Confirm Password -->
+                        <div class="mb-3">
+                            <label for="confirm_password" class="form-label">Confirm Password *</label>
+                            <input type="password" 
+                                   class="form-control" 
+                                   id="confirm_password" 
+                                   name="confirm_password" 
+                                   placeholder="••••••••"
+                                   required>
+                        </div>
+                        
+                        <!-- Terms -->
+                        <div class="mb-3 form-check">
+                            <input type="checkbox" 
+                                   class="form-check-input" 
+                                   id="terms" 
+                                   name="terms"
+                                   required>
+                            <label class="form-check-label" for="terms">
+                                I agree to the <a href="#terms" class="text-decoration-none">Terms of Service</a>
+                            </label>
+                        </div>
+                        
+                        <!-- Submit Button -->
+                        <button type="submit" class="btn btn-primary w-100 mb-3">
+                            <i class="fas fa-user-plus"></i> Create Account
+                        </button>
+                    </form>
+                    
+                    <!-- Login Link -->
+                    <div class="text-center">
+                        <p class="mb-0">Already have an account? 
+                            <a href="{{ url_for('auth.login') }}" class="text-decoration-none fw-bold">
+                                Sign In
+                            </a>
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const passwordInput = document.getElementById('password');
+    const passwordStrength = document.getElementById('passwordStrength');
+    
+    if (passwordInput) {
+        passwordInput.addEventListener('input', function() {
+            const password = this.value;
+            let strength = 0;
+            let feedback = [];
+            
+            if (password.length >= 8) strength++;
+            else feedback.push('At least 8 characters');
+            
+            if (/[A-Z]/.test(password)) strength++;
+            else feedback.push('Uppercase letter');
+            
+            if (/[a-z]/.test(password)) strength++;
+            else feedback.push('Lowercase letter');
+            
+            if (/[0-9]/.test(password)) strength++;
+            else feedback.push('Number');
+            
+            // Display feedback
+            if (password.length > 0) {
+                const strengthBar = document.createElement('div');
+                strengthBar.className = 'progress';
+                
+                const strengthFill = document.createElement('div');
+                strengthFill.className = 'progress-bar';
+                strengthFill.style.width = (strength * 25) + '%';
+                
+                if (strength === 4) {
+                    strengthFill.classList.add('bg-success');
+                    strengthBar.title = 'Strong password';
+                } else if (strength >= 3) {
+                    strengthFill.classList.add('bg-warning');
+                    strengthBar.title = 'Good password';
+                } else if (strength >= 2) {
+                    strengthFill.classList.add('bg-info');
+                    strengthBar.title = 'Fair password';
+                } else {
+                    strengthFill.classList.add('bg-danger');
+                    strengthBar.title = 'Weak password';
+                }
+                
+                strengthBar.appendChild(strengthFill);
+                passwordStrength.innerHTML = '';
+                passwordStrength.appendChild(strengthBar);
+                
+                if (feedback.length > 0) {
+                    const hint = document.createElement('small');
+                    hint.className = 'form-text text-muted d-block mt-1';
+                    hint.textContent = 'Missing: ' + feedback.join(', ');
+                    passwordStrength.appendChild(hint);
+                }
+            } else {
+                passwordStrength.innerHTML = '';
+            }
+        });
+    }
+});
+</script>
+
+{% endblock %}

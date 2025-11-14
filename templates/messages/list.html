@@ -1,0 +1,311 @@
+{% extends "base.html" %}
+
+{% block title %}Messages - Campus Resource Hub{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Messages Sidebar -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-envelope me-2"></i>Messages
+                    </h5>
+                    <button class="btn btn-primary btn-sm" onclick="refreshMessages()">
+                        <i class="fas fa-refresh"></i>
+                    </button>
+                </div>
+                <div class="card-body p-0">
+                    <div id="messageThreads" class="list-group list-group-flush">
+                        <!-- Message threads will be loaded here -->
+                        <div class="text-center p-4">
+                            <div class="spinner-border spinner-border-sm" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                            <p class="mt-2 mb-0">Loading messages...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Message Content -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header" id="messageHeader" style="display: none;">
+                    <h5 class="mb-0" id="messageTitle">Select a conversation</h5>
+                </div>
+                <div class="card-body" id="messageContent">
+                    <div class="text-center text-muted p-5">
+                        <i class="fas fa-comments fa-3x mb-3"></i>
+                        <h4>Welcome to Messages</h4>
+                        <p>Select a conversation from the left to start messaging, or your messages will appear here when someone contacts you about a booking.</p>
+                    </div>
+                </div>
+                <div class="card-footer" id="messageFooter" style="display: none;">
+                    <form id="replyForm" onsubmit="sendReply(event)">
+                        <div class="input-group">
+                            <textarea 
+                                class="form-control" 
+                                id="replyContent" 
+                                name="content"
+                                placeholder="Type your message..."
+                                rows="2"
+                                required
+                                maxlength="5000"
+                            ></textarea>
+                            <button class="btn btn-primary" type="submit">
+                                <i class="fas fa-paper-plane"></i> Send
+                            </button>
+                        </div>
+                        <input type="hidden" id="threadId" name="thread_id">
+                        <input type="hidden" id="receiverId" name="receiver_id">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentThreadId = null;
+let currentReceiverId = null;
+
+// Load message threads on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadMessageThreads();
+});
+
+async function loadMessageThreads() {
+    try {
+        const response = await fetch('/messages/api/threads', {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            displayThreads(data.threads);
+        } else {
+            showError('Failed to load messages: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error loading messages:', error);
+        showError('Failed to load messages. Please try again.');
+    }
+}
+
+function displayThreads(threads) {
+    const container = document.getElementById('messageThreads');
+    
+    if (threads.length === 0) {
+        container.innerHTML = `
+            <div class="text-center p-4 text-muted">
+                <i class="fas fa-inbox fa-2x mb-2"></i>
+                <p>No messages yet</p>
+                <small>Messages will appear here when someone contacts you about bookings.</small>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = threads.map(thread => `
+        <div class="list-group-item list-group-item-action cursor-pointer" 
+             onclick="loadThread(${thread.thread_id}, ${thread.other_user.user_id})"
+             data-thread-id="${thread.thread_id}">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                    <h6 class="mb-1">${escapeHtml(thread.other_user.name)}</h6>
+                    <p class="mb-1 text-muted small">${escapeHtml(thread.last_message.content)}</p>
+                    <small class="text-muted">${formatDate(thread.last_message.timestamp)}</small>
+                </div>
+                ${thread.unread_count > 0 ? `<span class="badge bg-primary rounded-pill">${thread.unread_count}</span>` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+async function loadThread(threadId, receiverId) {
+    currentThreadId = threadId;
+    currentReceiverId = receiverId;
+    
+    // Update active state
+    document.querySelectorAll('#messageThreads .list-group-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    document.querySelector(`[data-thread-id="${threadId}"]`).classList.add('active');
+    
+    try {
+        const response = await fetch(`/messages/${threadId}`, {
+            method: 'GET',
+            headers: {
+                'Accept': 'application/json',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            displayThread(data.messages);
+            document.getElementById('threadId').value = threadId;
+            document.getElementById('receiverId').value = receiverId;
+            document.getElementById('messageHeader').style.display = 'block';
+            document.getElementById('messageFooter').style.display = 'block';
+        } else {
+            showError('Failed to load conversation: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error loading thread:', error);
+        showError('Failed to load conversation. Please try again.');
+    }
+}
+
+function displayThread(messages) {
+    const container = document.getElementById('messageContent');
+    
+    const currentUserId = parseInt('{{ current_user.user_id }}');
+    
+    container.innerHTML = messages.map(msg => {
+        const isOwnMessage = msg.sender_id == currentUserId;
+        return `
+        <div class="mb-3 ${isOwnMessage ? 'text-end' : ''}">
+            <div class="d-inline-block p-3 rounded ${isOwnMessage ? 'bg-primary text-white' : 'bg-light'}" 
+                 style="max-width: 75%;">
+                <div class="fw-bold small mb-1">${escapeHtml(msg.sender_name)}</div>
+                <div>${escapeHtml(msg.content).replace(/\n/g, '<br>')}</div>
+                <div class="small mt-1 ${isOwnMessage ? 'text-white-50' : 'text-muted'}">
+                    ${formatDate(msg.timestamp)}
+                </div>
+            </div>
+        </div>
+        `;
+    }).join('');
+    
+    // Scroll to bottom
+    container.scrollTop = container.scrollHeight;
+}
+
+async function sendReply(event) {
+    event.preventDefault();
+    
+    const form = event.target;
+    const formData = new FormData(form);
+    
+    const content = formData.get('content').trim();
+    if (!content) return;
+    
+    try {
+        const response = await fetch('/messages/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                receiver_id: currentReceiverId,
+                content: content,
+                thread_id: currentThreadId
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            document.getElementById('replyContent').value = '';
+            loadThread(currentThreadId, currentReceiverId); // Refresh thread
+            loadMessageThreads(); // Refresh thread list
+        } else {
+            showError('Failed to send message: ' + data.error);
+        }
+    } catch (error) {
+        console.error('Error sending message:', error);
+        showError('Failed to send message. Please try again.');
+    }
+}
+
+function refreshMessages() {
+    loadMessageThreads();
+    if (currentThreadId) {
+        loadThread(currentThreadId, currentReceiverId);
+    }
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function showError(message) {
+    // Simple alert for now - could be improved with a toast system
+    alert(message);
+}
+</script>
+
+<style>
+/* Make the message content area scrollable */
+#messageContent {
+    max-height: 500px;
+    overflow-y: auto;
+    min-height: 300px;
+}
+
+/* Ensure messages stay at bottom when new ones are added */
+.message-container {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Style the scrollbar for webkit browsers */
+#messageContent::-webkit-scrollbar {
+    width: 8px;
+}
+
+#messageContent::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+#messageContent::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+#messageContent::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* Make the message threads sidebar also scrollable if needed */
+#messageThreads {
+    max-height: 500px;
+    overflow-y: auto;
+}
+
+#messageThreads::-webkit-scrollbar {
+    width: 6px;
+}
+
+#messageThreads::-webkit-scrollbar-track {
+    background: #f8f9fa;
+}
+
+#messageThreads::-webkit-scrollbar-thumb {
+    background: #dee2e6;
+    border-radius: 3px;
+}
+
+#messageThreads::-webkit-scrollbar-thumb:hover {
+    background: #adb5bd;
+}
+</style>
+{% endblock %}

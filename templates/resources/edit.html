@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+
+{% block title %}Edit {{ resource.title }} - Campus Resource Hub{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-lg">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0"><i class="fas fa-edit"></i> Edit Resource: {{ resource.title }}</h4>
+                </div>
+                <div class="card-body p-4">
+                    
+                    <!-- Validation Errors -->
+                    {% if errors %}
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <strong>Please fix the following errors:</strong>
+                        <ul class="mb-0 mt-2">
+                            {% for error in errors %}
+                            <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Info Alert -->
+                    <div class="alert alert-info" role="alert">
+                        <i class="fas fa-info-circle"></i>
+                        Editing resource: <strong>{{ resource.title }}</strong> (ID: {{ resource.resource_id }})
+                    </div>
+                    
+                    <form method="POST" novalidate>
+                        <!-- CSRF Token -->
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Resource Title *</label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="title"
+                                   name="title"
+                                   value="{{ resource.title }}"
+                                   placeholder="e.g., Study Room A, Microscope Lab, Event Space"
+                                   required
+                                   minlength="3"
+                                   maxlength="200">
+                            <small class="form-text text-muted">3-200 characters. Be descriptive and specific.</small>
+                        </div>
+                        
+                        <!-- Category -->
+                        <div class="mb-3">
+                            <label for="category" class="form-label">Category *</label>
+                            <select class="form-select" id="category" name="category" required>
+                                <option value="">-- Select a category --</option>
+                                <option value="room" {% if resource.category == 'room' %}selected{% endif %}>Study Room</option>
+                                <option value="equipment" {% if resource.category == 'equipment' %}selected{% endif %}>Equipment</option>
+                                <option value="lab" {% if resource.category == 'lab' %}selected{% endif %}>Laboratory</option>
+                                <option value="space" {% if resource.category == 'space' %}selected{% endif %}>Event Space</option>
+                                <option value="tutoring" {% if resource.category == 'tutoring' %}selected{% endif %}>Tutoring</option>
+                                <option value="other" {% if resource.category == 'other' %}selected{% endif %}>Other</option>
+                            </select>
+                            <small class="form-text text-muted">What type of resource is this?</small>
+                        </div>
+                        
+                        <!-- Location -->
+                        <div class="mb-3">
+                            <label for="location" class="form-label">Location *</label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="location"
+                                   name="location"
+                                   value="{{ resource.location }}"
+                                   placeholder="e.g., Building A, Room 201 or Online"
+                                   required
+                                   minlength="2"
+                                   maxlength="200">
+                            <small class="form-text text-muted">Where is this resource located? (2-200 characters)</small>
+                        </div>
+                        
+                        <!-- Capacity -->
+                        <div class="mb-3">
+                            <label for="capacity" class="form-label">Capacity (Optional)</label>
+                            <input type="number"
+                                   class="form-control"
+                                   id="capacity"
+                                   name="capacity"
+                                   value="{{ resource.capacity or '' }}"
+                                   placeholder="e.g., 20 (people or items)"
+                                   min="1"
+                                   max="10000">
+                            <small class="form-text text-muted">Number of people/items (optional). Leave blank if not applicable.</small>
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="description" class="form-label">Description (Optional)</label>
+                            <textarea class="form-control"
+                                      id="description"
+                                      name="description"
+                                      rows="5"
+                                      maxlength="5000"
+                                      placeholder="Provide detailed information about this resource. What can it be used for? Any special features or requirements?">{{ resource.description or '' }}</textarea>
+                            <small class="form-text text-muted">
+                                <span id="charCount">0</span> / 5000 characters
+                            </small>
+                        </div>
+                        
+                        <!-- Requires Approval -->
+                        <div class="mb-3 form-check">
+                            <input type="checkbox"
+                                   class="form-check-input"
+                                   id="requires_approval"
+                                   name="requires_approval"
+                                   {% if resource.requires_approval %}checked{% endif %}>
+                            <label class="form-check-label" for="requires_approval">
+                                Require staff approval for bookings
+                            </label>
+                            <small class="form-text text-muted d-block mt-1">
+                                Check this if bookings should be reviewed and approved before being finalized.
+                            </small>
+                        </div>
+                        
+                        <hr>
+                        
+                        <!-- Submit Buttons -->
+                        <div class="row">
+                            <div class="col-md-4">
+                                <button type="submit" class="btn btn-warning w-100 btn-lg">
+                                    <i class="fas fa-save"></i> Update Resource
+                                </button>
+                            </div>
+                            <div class="col-md-4">
+                                <a href="{{ url_for('resources.get_resource', resource_id=resource.resource_id) }}" 
+                                   class="btn btn-secondary w-100 btn-lg">
+                                    <i class="fas fa-times"></i> Cancel
+                                </a>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="button" 
+                                        class="btn btn-danger w-100 btn-lg" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#deleteModal">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <small class="form-text text-muted d-block mt-3 text-center">
+                            Required fields are marked with an asterisk (*)
+                        </small>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Delete Resource</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete <strong>"{{ resource.title }}"</strong>?</p>
+                <p class="text-danger">
+                    <i class="fas fa-exclamation-triangle"></i> 
+                    This action cannot be undone. All associated bookings and data will be lost.
+                </p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form method="POST" action="{{ url_for('resources.delete_resource', resource_id=resource.resource_id) }}" style="display: inline;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Delete Resource
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const descriptionInput = document.getElementById('description');
+    const charCount = document.getElementById('charCount');
+    
+    if (descriptionInput && charCount) {
+        // Update character count on input
+        descriptionInput.addEventListener('input', function() {
+            charCount.textContent = this.value.length;
+        });
+        
+        // Initialize character count
+        charCount.textContent = descriptionInput.value.length;
+    }
+});
+</script>
+
+{% endblock %}

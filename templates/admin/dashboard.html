@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- Page Header -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1 class="display-4">Admin Dashboard</h1>
+            <p class="text-muted">Campus Resource Hub Administration Panel</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <p class="text-muted">Logged in as <strong>{{ current_user.name }}</strong> (Admin)</p>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card border-primary shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Total Users</h6>
+                    <h3 class="text-primary">{{ stats.total_users }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-warning shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Pending Bookings</h6>
+                    <h3 class="text-warning">{{ stats.pending_bookings }}</h3>
+                    <a href="{{ url_for('admin.manage_bookings', status='pending') }}" class="btn btn-sm btn-outline-warning mt-2">
+                        Review
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-success shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Approved Bookings</h6>
+                    <h3 class="text-success">{{ stats.approved_bookings }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-info shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title text-muted">Total Resources</h6>
+                    <h3 class="text-info">{{ stats.total_resources }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Management Links -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Quick Actions</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('admin.manage_bookings', status='pending') }}" class="list-group-item list-group-item-action">
+                        <strong>Approve/Reject Bookings</strong>
+                        <p class="mb-0 text-muted small">Review pending booking requests</p>
+                    </a>
+                    <a href="{{ url_for('admin.manage_users') }}" class="list-group-item list-group-item-action">
+                        <strong>Manage Users</strong>
+                        <p class="mb-0 text-muted small">View, filter, and manage user accounts</p>
+                    </a>
+                    <a href="{{ url_for('admin.manage_bookings', status='all') }}" class="list-group-item list-group-item-action">
+                        <strong>All Bookings</strong>
+                        <p class="mb-0 text-muted small">View complete booking history</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">System Information</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Platform:</strong> Campus Resource Hub</p>
+                    <p><strong>Version:</strong> 1.0.0</p>
+                    <p><strong>Admin Access:</strong> ✓ Enabled</p>
+                    <p class="mb-0"><small class="text-muted">All features available to admin users</small></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="row">
+        <!-- Recent Bookings -->
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="mb-0">Recent Bookings</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if recent_bookings %}
+                                {% for booking in recent_bookings %}
+                                <tr>
+                                    <td><a href="{{ url_for('admin.manage_bookings') }}#booking-{{ booking.booking_id }}">#{{ booking.booking_id }}</a></td>
+                                    <td>
+                                        {% if booking.status == 'pending' %}
+                                            <span class="badge bg-warning">Pending</span>
+                                        {% elif booking.status == 'approved' %}
+                                            <span class="badge bg-success">Approved</span>
+                                        {% elif booking.status == 'rejected' %}
+                                            <span class="badge bg-danger">Rejected</span>
+                                        {% elif booking.status == 'cancelled' %}
+                                            <span class="badge bg-secondary">Cancelled</span>
+                                        {% else %}
+                                            <span class="badge bg-info">{{ booking.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ booking.created_at|datetime('%Y-%m-%d %H:%M') }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-3">No bookings yet</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Users -->
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header">
+                    <h5 class="mb-0">Recent Users</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Role</th>
+                                <th>Joined</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if recent_users %}
+                                {% for user in recent_users %}
+                                <tr>
+                                    <td><strong>{{ user.name }}</strong></td>
+                                    <td>
+                                        {% if user.role == 'admin' %}
+                                            <span class="badge bg-danger">Admin</span>
+                                        {% elif user.role == 'staff' %}
+                                            <span class="badge bg-info">Staff</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Student</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ user.created_at|datetime('%Y-%m-%d') }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-3">No users yet</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
